@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>finly</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="finly">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A3122">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #0A3122; }
+  body { padding-top: env(safe-area-inset-top); box-sizing: border-box; overflow: hidden;
+         font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: #F6F2E9; }
+  #app { display: none; width: 100%; height: 100%; border: 0; background: #F6F2E9; }
+  #setup { display: none; height: 100%; box-sizing: border-box; padding: 40px 24px;
+           flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #setup img { width: 96px; height: 96px; border-radius: 22px; margin-bottom: 20px; }
+  #setup h1 { font-size: 22px; margin: 0 0 8px; }
+  #setup p { font-size: 15px; line-height: 1.4; opacity: .8; margin: 0 0 20px; max-width: 320px; }
+  #setup input { width: 100%; max-width: 340px; box-sizing: border-box; padding: 14px; font-size: 15px;
+                 border-radius: 12px; border: 1px solid #D8B44A; background: #062418; color: #F6F2E9; }
+  #setup button { margin-top: 14px; padding: 14px 28px; font-size: 16px; font-weight: 600; border: 0;
+                  border-radius: 12px; background: #D8B44A; color: #0A3122; }
+  #err { color: #E8A08E; font-size: 14px; min-height: 20px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<iframe id="app" title="finly" allow="clipboard-write"></iframe>
+
+<div id="setup">
+  <img src="icon-180.png" alt="">
+  <h1>finly</h1>
+  <p>Вставь свою личную ссылку на мини-апп (с ключом ?k=...). Один раз, дальше открывается сразу.</p>
+  <input id="link" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec?k=...">
+  <button id="go">Открыть</button>
+  <div id="err"></div>
+</div>
+
+<script>
+/* Обёртка для экрана «Домой»: своя иконка, манифест и режим во весь экран.
+   Внутри показывается мини-апп на Apps Script.
+   Секретов в этом файле нет: адрес деплоя и ключ приходят в части ссылки после #
+   (она не уходит на сервер) или хранятся в памяти этого устройства. */
+(function () {
+  var SAFE = /^[A-Za-z0-9_-]{10,200}$/;
+  var STORE = 'finly_cfg';
+
+  function fromHash() {
+    var h = (location.hash || '').replace(/^#/, '');
+    var out = {};
+    h.split('&').forEach(function (part) {
+      var i = part.indexOf('=');
+      if (i > 0) out[part.slice(0, i)] = decodeURIComponent(part.slice(i + 1));
+    });
+    return (SAFE.test(out.u || '') && SAFE.test(out.k || '')) ? { u: out.u, k: out.k } : null;
+  }
+
+  function fromLink(text) {
+    var m = String(text || '').match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec\?(?:.*&)?k=([A-Za-z0-9_-]+)/);
+    return (m && SAFE.test(m[1]) && SAFE.test(m[2])) ? { u: m[1], k: m[2] } : null;
+  }
+
+  function load() {
+    try { var c = JSON.parse(localStorage.getItem(STORE) || 'null'); if (c && SAFE.test(c.u) && SAFE.test(c.k)) return c; } catch (e) {}
+    return null;
+  }
+
+  function save(c) { try { localStorage.setItem(STORE, JSON.stringify(c)); } catch (e) {} }
+
+  function open(c) {
+    var f = document.getElementById('app');
+    f.src = 'https://script.google.com/macros/s/' + c.u + '/exec?k=' + encodeURIComponent(c.k);
+    f.style.display = 'block';
+    document.getElementById('setup').style.display = 'none';
+  }
+
+  var cfg = fromHash();
+  if (cfg) save(cfg); else cfg = load();
+
+  if (cfg) { open(cfg); return; }
+
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('go').addEventListener('click', function () {
+    var c = fromLink(document.getElementById('link').value);
+    if (!c) { document.getElementById('err').textContent = 'Не похоже на ссылку с ключом. Проверь, что в конце есть ?k=...'; return; }
+    save(c);
+    try { history.replaceState(null, '', location.pathname + '#u=' + c.u + '&k=' + c.k); } catch (e) {}
+    open(c);
+  });
+})();
+</script>
+</body>
+</html>
