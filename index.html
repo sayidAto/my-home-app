@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="finly">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F6F2E9">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A3122">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -386,8 +386,18 @@
     *{animation-duration:.001s!important; transition-duration:.001s!important;}
   }
 </style>
+<style>
+  @media all and (display-mode: standalone) {
+    html, body { height: 100vh; height: 100lvh; }
+  }
+  #app { padding-top: env(safe-area-inset-top); }
+  .toast { top: calc(14px + env(safe-area-inset-top)); }
+  #topSafe { position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top);
+    background: var(--vault-1); z-index: 70; pointer-events: none; }
+</style>
 </head>
 <body>
+<div id="topSafe"></div>
 
 <!-- ============ SPLASH ============ -->
 <div id="splash">
